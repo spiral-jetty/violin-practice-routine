@@ -1,0 +1,914 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Violin Practice Schedule</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet">
+<style>
+/* ── Reset ── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { font-size: 16px; }
+body {
+  font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  background: #f5f5f3;
+  color: #111;
+  min-height: 100vh;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+button { font-family: inherit; border-radius: 0; -webkit-appearance: none; appearance: none; }
+[contenteditable] { outline: none; }
+[contenteditable]:empty:before { content: attr(data-placeholder); color: #bbb; }
+
+/* ── Layout ── */
+.screen { display: none; }
+.screen.active { display: block; }
+
+.container {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 56px 48px 100px;
+}
+
+/* ── Top bar ── */
+.topbar {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 40px;
+  flex-wrap: wrap;
+}
+.topbar-left h1 {
+  font-size: 36px;
+  font-weight: 300;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  margin-bottom: 5px;
+}
+.topbar-left .subtitle {
+  font-size: 13px;
+  color: #999;
+  font-weight: 300;
+  border-bottom: 1px solid transparent;
+  display: inline-block;
+  transition: border-color 0.12s, color 0.12s;
+  min-width: 4px;
+  cursor: text;
+}
+.topbar-left .subtitle:hover,
+.topbar-left .subtitle:focus { border-bottom-color: #bbb; color: #555; }
+
+.topbar-actions {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.btn {
+  background: none;
+  border: 1px solid #ddd;
+  cursor: pointer;
+  font-size: 11px;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: #999;
+  padding: 6px 13px;
+  transition: color 0.12s, border-color 0.12s;
+  white-space: nowrap;
+}
+.btn:hover { color: #111; border-color: #111; }
+.btn.btn-primary { border-color: #111; color: #111; }
+.btn.btn-danger { border-color: #e0c0c0; color: #c06060; }
+.btn.btn-danger:hover { border-color: #c06060; }
+
+/* ── Duration tabs ── */
+.dur-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 40px;
+  flex-wrap: wrap;
+}
+.dur-tabs { display: flex; gap: 4px; flex-wrap: wrap; }
+.dur-tab {
+  background: none;
+  border: 1px solid transparent;
+  cursor: pointer;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  color: #aaa;
+  padding: 5px 13px;
+  transition: color 0.12s, border-color 0.12s;
+}
+.dur-tab:hover { color: #111; border-color: #ddd; }
+.dur-tab.on { color: #111; border-color: #111; }
+
+/* ── Progress ── */
+.progress-wrap { display: flex; align-items: center; gap: 12px; }
+.progress-track {
+  width: 90px; height: 1px; background: #ddd; position: relative; flex-shrink: 0;
+}
+.progress-fill { position: absolute; top: 0; left: 0; height: 1px; background: #111; transition: width 0.3s; }
+.progress-label { font-size: 11px; color: #aaa; letter-spacing: 0.06em; white-space: nowrap; }
+
+/* ── Section blocks ── */
+.sections { }
+.section-block {
+  border-top: 1px solid #ddd;
+  padding: 24px 0;
+}
+.section-block:last-child { border-bottom: 1px solid #ddd; }
+.section-block.done { opacity: 0.32; transition: opacity 0.25s; }
+
+.section-head {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0 24px;
+  margin-bottom: 14px;
+  align-items: start;
+}
+.section-head-left { min-width: 0; }
+
+.section-tag {
+  font-size: 10px;
+  color: #bbb;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  margin-bottom: 5px;
+  display: block;
+  border-bottom: 1px solid transparent;
+  transition: border-color 0.12s;
+  cursor: text;
+  min-width: 4px;
+}
+.section-tag:hover, .section-tag:focus { border-bottom-color: #ccc; }
+
+.section-title {
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  border-bottom: 1px solid transparent;
+  transition: border-color 0.12s;
+  cursor: text;
+  display: inline-block;
+  min-width: 4px;
+}
+.section-title:hover, .section-title:focus { border-bottom-color: #111; }
+
+.section-head-right {
+  text-align: right;
+  padding-top: 16px;
+  flex-shrink: 0;
+}
+.dur-num {
+  font-size: 22px;
+  font-weight: 300;
+  letter-spacing: -0.03em;
+  border-bottom: 1px solid transparent;
+  transition: border-color 0.12s;
+  cursor: text;
+  display: inline-block;
+  min-width: 4px;
+}
+.dur-num:hover, .dur-num:focus { border-bottom-color: #111; }
+.dur-unit { font-size: 10px; color: #aaa; letter-spacing: 0.08em; text-transform: uppercase; margin-left: 2px; }
+
+/* ── Items ── */
+.items { list-style: none; }
+.item-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 5px 0;
+  border-bottom: 1px solid #eee;
+}
+.item-row:last-child { border-bottom: none; }
+
+.item-row:hover .rm-btn,
+.item-row:focus-within .rm-btn { opacity: 1; }
+
+.checkbox {
+  width: 16px; height: 16px; min-width: 16px;
+  border: 1px solid #ccc;
+  background: transparent;
+  cursor: pointer;
+  flex-shrink: 0;
+  margin-top: 3px;
+  transition: all 0.1s;
+  position: relative;
+  display: flex; align-items: center; justify-content: center;
+}
+.checkbox:hover { border-color: #111; }
+.checkbox.checked { background: #111; border-color: #111; }
+.checkbox.checked::after {
+  content: '';
+  width: 8px; height: 5px;
+  border-left: 1.5px solid #f5f5f3;
+  border-bottom: 1.5px solid #f5f5f3;
+  transform: rotate(-45deg) translate(1px, -1px);
+  display: block;
+}
+
+.item-text {
+  font-size: 13px;
+  line-height: 1.55;
+  color: #444;
+  font-weight: 300;
+  flex: 1;
+  cursor: text;
+  border-bottom: 1px solid transparent;
+  transition: all 0.1s;
+  word-break: break-word;
+  min-width: 0;
+}
+.item-text:hover, .item-text:focus { border-bottom-color: #ccc; color: #111; }
+.item-text.checked { color: #bbb; text-decoration: line-through; }
+
+.rm-btn {
+  opacity: 0;
+  background: none; border: none; cursor: pointer;
+  color: #ccc; font-size: 16px; line-height: 1;
+  padding: 2px 3px; margin-top: 2px; flex-shrink: 0;
+  transition: opacity 0.1s, color 0.1s;
+}
+.rm-btn:hover { color: #999; }
+
+/* ── Section controls ── */
+.section-controls {
+  display: flex;
+  gap: 14px;
+  margin-top: 10px;
+}
+.section-ctrl-btn {
+  background: none; border: none; cursor: pointer;
+  font-size: 11px; letter-spacing: 0.07em; text-transform: uppercase;
+  color: #ccc; padding: 0;
+  transition: color 0.1s;
+}
+.section-ctrl-btn:hover { color: #111; }
+.section-ctrl-btn.remove-section { color: #e0c0c0; }
+.section-ctrl-btn.remove-section:hover { color: #c06060; }
+
+/* ── Add section ── */
+.add-section-row {
+  padding: 20px 0 0;
+  display: flex;
+}
+.add-section-btn {
+  background: none; border: none; cursor: pointer;
+  font-size: 11px; letter-spacing: 0.07em; text-transform: uppercase;
+  color: #ccc; padding: 0;
+  transition: color 0.1s;
+}
+.add-section-btn:hover { color: #111; }
+
+/* ── Complete msg ── */
+.complete-msg {
+  font-size: 11px; color: #aaa; letter-spacing: 0.1em; text-transform: uppercase;
+  padding: 24px 0 0; display: none;
+}
+.complete-msg.show { display: block; }
+
+/* ── Toast ── */
+.toast {
+  position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%);
+  background: #111; color: #f5f5f3;
+  font-size: 12px; letter-spacing: 0.06em;
+  padding: 10px 20px;
+  opacity: 0; transition: opacity 0.2s;
+  pointer-events: none; white-space: nowrap; z-index: 100;
+}
+.toast.show { opacity: 1; }
+
+/* ──────────────────────────────────────────
+   PRINT / PDF STYLES
+   All 4 schedules print, one per page
+────────────────────────────────────────── */
+@media print {
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+  body { background: #fff; color: #111; }
+
+  .topbar-actions, .dur-row, .add-section-row,
+  .section-controls, .rm-btn, .toast,
+  .screen:not(#print-screen) { display: none !important; }
+
+  #print-screen { display: block !important; }
+  #app-screen { display: none !important; }
+
+  .print-page {
+    page-break-after: always;
+    padding: 40px 48px;
+    max-width: 100%;
+  }
+  .print-page:last-child { page-break-after: avoid; }
+
+  .print-header { margin-bottom: 28px; }
+  .print-header h2 {
+    font-size: 28px; font-weight: 300; letter-spacing: -0.02em; margin-bottom: 4px;
+  }
+  .print-header .print-subtitle { font-size: 12px; color: #999; }
+  .print-header .print-dur-label {
+    font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase;
+    color: #aaa; margin-top: 12px; display: block;
+  }
+
+  .print-section { border-top: 1px solid #ddd; padding: 16px 0; }
+  .print-section:last-child { border-bottom: 1px solid #ddd; }
+  .print-section-head {
+    display: flex; justify-content: space-between; align-items: baseline;
+    margin-bottom: 10px; gap: 16px;
+  }
+  .print-tag { font-size: 9px; color: #bbb; letter-spacing: 0.14em; text-transform: uppercase; margin-bottom: 3px; }
+  .print-title { font-size: 13px; font-weight: 500; }
+  .print-dur { font-size: 18px; font-weight: 300; color: #111; }
+  .print-dur-u { font-size: 9px; color: #aaa; letter-spacing: 0.08em; text-transform: uppercase; }
+
+  .print-items { list-style: none; padding: 0; }
+  .print-item {
+    display: flex; align-items: flex-start; gap: 8px;
+    padding: 3px 0; border-bottom: 1px solid #f0f0f0; font-size: 12px; color: #444;
+    font-weight: 300;
+  }
+  .print-item:last-child { border-bottom: none; }
+  .print-box {
+    width: 12px; height: 12px; min-width: 12px; border: 1px solid #ccc;
+    margin-top: 1px; flex-shrink: 0; display: inline-block;
+  }
+}
+
+/* ── Mobile ── */
+@media (max-width: 560px) {
+  .container { padding: 28px 18px 80px; }
+
+  .topbar { gap: 12px; margin-bottom: 28px; }
+  .topbar-left h1 { font-size: 26px; }
+  .topbar-actions { gap: 5px; }
+  .btn { font-size: 10px; padding: 7px 11px; }
+
+  .dur-row { margin-bottom: 28px; }
+  .dur-tab { font-size: 11px; padding: 7px 11px; }
+
+  .section-head { grid-template-columns: 1fr auto; gap: 0 12px; }
+  .dur-num { font-size: 18px; }
+
+  .checkbox { width: 20px; height: 20px; min-width: 20px; margin-top: 1px; }
+  .checkbox.checked::after { width: 10px; height: 7px; }
+  .item-text { font-size: 14px; }
+  .item-row { padding: 8px 0; gap: 10px; }
+  .rm-btn { opacity: 1; color: #e0e0e0; }
+}
+</style>
+</head>
+<body>
+
+<!-- App screen -->
+<div id="app-screen" class="screen active">
+  <div class="container">
+
+    <div class="topbar">
+      <div class="topbar-left">
+        <h1>Practice Schedule</h1>
+        <span
+          class="subtitle"
+          id="page-subtitle"
+          contenteditable="true"
+          spellcheck="false"
+          data-placeholder="Add a subtitle…"
+        >Bach Sonata No. 1 in G Minor, BWV 1001</span>
+      </div>
+      <div class="topbar-actions">
+        <button class="btn btn-primary" id="pdf-btn">Download PDF</button>
+        <button class="btn btn-danger" id="reset-btn">Reset</button>
+      </div>
+    </div>
+
+    <div class="dur-row">
+      <div class="dur-tabs">
+        <button class="dur-tab on" data-dur="90">90 min</button>
+        <button class="dur-tab" data-dur="60">60 min</button>
+        <button class="dur-tab" data-dur="30">30 min</button>
+        <button class="dur-tab" data-dur="15">15 min</button>
+      </div>
+      <div class="progress-wrap">
+        <div class="progress-track"><div class="progress-fill" id="prog-fill"></div></div>
+        <span class="progress-label" id="prog-label">0/90</span>
+      </div>
+    </div>
+
+    <div class="sections" id="sections"></div>
+    <div class="add-section-row">
+      <button class="add-section-btn" id="add-section-btn">+ Add section</button>
+    </div>
+    <p class="complete-msg" id="complete-msg">Complete</p>
+
+  </div>
+</div>
+
+<!-- Print screen (only visible when printing) -->
+<div id="print-screen" class="screen">
+  <div id="print-content"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+'use strict';
+
+/* ══════════════════════════════════════
+   DEFAULT DATA
+══════════════════════════════════════ */
+var DEFAULTS = {
+  subtitle: 'Bach Sonata No. 1 in G Minor, BWV 1001',
+  schedules: {
+    90: { total: 90, sections: [
+      { title: 'Dounis — Finger Independence', tag: 'Technique', duration: 5, items: ['Finger taps on one string', 'Finger taps across all strings', 'Finger taps, all but one', 'Each finger taps each string, one at a time'] },
+      { title: 'Schradieck', tag: 'Technique', duration: 5, items: ['Each line: 1× no bow (quiet hand), 1× slow with release, 1× fast', 'Focus on efficiency — keep fingers close to string'] },
+      { title: 'Dounis — Preparation', tag: 'Technique', duration: 5, items: ['Set all fingers at once before playing each note'] },
+      { title: 'Shifting Exercises', tag: 'Scales & Intonation', duration: 10, items: ['2nd position across all strings', '3rd position across all strings', '4th position across all strings'] },
+      { title: 'G Minor Scale', tag: 'Scales & Intonation', duration: 10, items: ['Intonation with drone', 'Flat bow, whole bow strokes', 'Vibrato'] },
+      { title: 'Bow Work', tag: 'Bow & Tone', duration: 5, items: ['Frog → tip, tip → frog', 'Middle', 'Frog, tip', 'Whole bow', 'Upper half, lower half'] },
+      { title: 'Tone Work', tag: 'Bow & Tone', duration: 5, items: ['Bow circles', 'Shoulder drop', 'Floppy hand'] },
+      { title: 'Bach — Chord Tuning', tag: 'Bach Sonata No. 1', duration: 15, items: ['Tune each chord to open strings', 'Listen for resonance and ring'] },
+      { title: 'Bach — Setting Chords', tag: 'Bach Sonata No. 1', duration: 10, items: ['Place fingers cleanly before drawing bow', 'Feel the chord shape in the left hand'] },
+      { title: 'Bach — Problem Spots', tag: 'Bach Sonata No. 1', duration: 10, items: ['Isolate difficult passages', 'Slow practice, then build to tempo'] },
+      { title: 'Bach — Musical Run', tag: 'Bach Sonata No. 1', duration: 10, items: ['Focus on sound, resonance, bow control & rhythm', 'Do not focus on intonation — let the music breathe'] }
+    ]},
+    60: { total: 60, sections: [
+      { title: 'Dounis — Finger Independence', tag: 'Technique', duration: 5, items: ['Finger taps on one string', 'Finger taps across all strings', 'Each finger taps each string, one at a time'] },
+      { title: 'Schradieck', tag: 'Technique', duration: 5, items: ['Each line: 1× slow with release, 1× fast', 'Fingers close to string, efficient motion'] },
+      { title: 'G Minor Scale', tag: 'Scales & Intonation', duration: 10, items: ['Intonation with drone', 'Flat bow, whole bow strokes', 'Vibrato'] },
+      { title: 'Bow & Tone Work', tag: 'Bow & Tone', duration: 5, items: ['Frog → tip, tip → frog, then whole bow', 'Bow circles + shoulder drop'] },
+      { title: 'Bach — Chord Tuning', tag: 'Bach Sonata No. 1', duration: 10, items: ['Tune chords to open strings', 'Listen for resonance'] },
+      { title: 'Bach — Problem Spots', tag: 'Bach Sonata No. 1', duration: 15, items: ['Isolate and drill difficult passages', 'Include chord setting where needed'] },
+      { title: 'Bach — Musical Run', tag: 'Bach Sonata No. 1', duration: 10, items: ['Sound, resonance, bow control & rhythm', "Don't stop for intonation"] }
+    ]},
+    30: { total: 30, sections: [
+      { title: 'Warm-Up & Technique', tag: 'Technique', duration: 5, items: ['Dounis: finger taps across strings, 2 min', 'Schradieck: 1× slow, 1× fast per line, 3 min'] },
+      { title: 'G Minor Scale', tag: 'Scales & Intonation', duration: 5, items: ['Intonation with drone', 'Whole bow strokes'] },
+      { title: 'Bach — Chord Tuning', tag: 'Bach Sonata No. 1', duration: 8, items: ['Tune key chords to open strings', 'Focus on hardest chord passages'] },
+      { title: 'Bach — Problem Spots', tag: 'Bach Sonata No. 1', duration: 10, items: ['Pick 1–2 specific passages to drill', 'Slow then up to tempo'] },
+      { title: 'Bach — Musical Run', tag: 'Bach Sonata No. 1', duration: 7, items: ['Sound and bow control focus', 'Let it ring — no stopping'] }
+    ]},
+    15: { total: 15, sections: [
+      { title: 'Quick Warm-Up', tag: 'Technique', duration: 2, items: ['Dounis: finger taps on one string', 'Open string bow strokes — feel the weight'] },
+      { title: 'G Minor — Intonation Check', tag: 'Scales & Intonation', duration: 3, items: ['One octave scale with drone', 'Adjust ears before Bach'] },
+      { title: 'Bach — One Section Deep', tag: 'Bach Sonata No. 1', duration: 7, items: ['Choose the single hardest passage today', 'Chord tuning → slow drill → up to tempo'] },
+      { title: 'Bach — Play Through', tag: 'Bach Sonata No. 1', duration: 3, items: ['Full section run: sound and rhythm only', 'No stopping'] }
+    ]}
+  }
+};
+
+/* ══════════════════════════════════════
+   STATE
+══════════════════════════════════════ */
+var LS_KEY = 'violin-schedule-v1';
+var activeDur = 90;
+var checked = {};    // key: dur+'-'+si+'-'+ii
+var schedules = deepClone(DEFAULTS.schedules);
+var subtitle = DEFAULTS.subtitle;
+
+function deepClone(obj) {
+  return JSON.parse(JSON.stringify(obj));
+}
+
+/* ══════════════════════════════════════
+   LOCALSTORAGE
+══════════════════════════════════════ */
+function save() {
+  try {
+    localStorage.setItem(LS_KEY, JSON.stringify({
+      subtitle: subtitle,
+      schedules: schedules,
+      checked: checked,
+      activeDur: activeDur
+    }));
+  } catch(e) {}
+}
+
+function load() {
+  try {
+    var raw = localStorage.getItem(LS_KEY);
+    if (!raw) return;
+    var s = JSON.parse(raw);
+    if (s.schedules) schedules = s.schedules;
+    if (s.checked) checked = s.checked;
+    if (s.activeDur) activeDur = parseInt(s.activeDur) || 90;
+    if (s.subtitle !== undefined) subtitle = s.subtitle;
+  } catch(e) {}
+}
+
+/* ══════════════════════════════════════
+   HELPERS
+══════════════════════════════════════ */
+function ckey(si, ii) { return activeDur + '-' + si + '-' + ii; }
+function isChecked(si, ii) { return !!checked[ckey(si, ii)]; }
+
+function completedMin() {
+  var secs = schedules[activeDur].sections;
+  var total = 0;
+  for (var i = 0; i < secs.length; i++) {
+    var allDone = true;
+    for (var j = 0; j < secs[i].items.length; j++) {
+      if (!isChecked(i, j)) { allDone = false; break; }
+    }
+    if (allDone) total += secs[i].duration;
+  }
+  return total;
+}
+
+function updateProgress() {
+  var total = schedules[activeDur].total;
+  var done = completedMin();
+  var pct = total > 0 ? Math.round((done / total) * 100) : 0;
+  var fill = document.getElementById('prog-fill');
+  var label = document.getElementById('prog-label');
+  var msg = document.getElementById('complete-msg');
+  if (fill) fill.style.width = pct + '%';
+  if (label) label.textContent = done + '/' + total;
+  if (msg) msg.className = 'complete-msg' + (pct === 100 ? ' show' : '');
+}
+
+function syncTabs() {
+  var tabs = document.querySelectorAll('.dur-tab');
+  for (var i = 0; i < tabs.length; i++) {
+    var d = parseInt(tabs[i].getAttribute('data-dur'));
+    tabs[i].className = 'dur-tab' + (d === activeDur ? ' on' : '');
+  }
+}
+
+function showToast(msg) {
+  var t = document.getElementById('toast');
+  if (!t) return;
+  t.textContent = msg;
+  t.className = 'toast show';
+  setTimeout(function() { t.className = 'toast'; }, 2000);
+}
+
+/* ══════════════════════════════════════
+   RENDER
+══════════════════════════════════════ */
+function render() {
+  var container = document.getElementById('sections');
+  if (!container) return;
+  container.innerHTML = '';
+
+  var secs = schedules[activeDur].sections;
+
+  for (var si = 0; si < secs.length; si++) {
+    container.appendChild(buildSection(si));
+  }
+
+  // Update subtitle display
+  var subEl = document.getElementById('page-subtitle');
+  if (subEl && document.activeElement !== subEl) {
+    subEl.textContent = subtitle;
+  }
+
+  updateProgress();
+}
+
+function buildSection(si) {
+  var sec = schedules[activeDur].sections[si];
+  var allDone = sec.items.length > 0 && sec.items.every(function(_, ii) { return isChecked(si, ii); });
+
+  var block = el('div', 'section-block' + (allDone ? ' done' : ''));
+
+  // Head
+  var head = el('div', 'section-head');
+  var headLeft = el('div', 'section-head-left');
+
+  // Tag
+  var tag = el('div', 'section-tag');
+  tag.contentEditable = true;
+  tag.spellcheck = false;
+  tag.setAttribute('data-placeholder', 'Category');
+  tag.textContent = sec.tag;
+  tag.addEventListener('blur', (function(i) { return function() {
+    schedules[activeDur].sections[i].tag = this.textContent.trim() || sec.tag;
+    save();
+  }; })(si));
+  tag.addEventListener('keydown', enterBlur);
+
+  // Title
+  var title = el('div', 'section-title');
+  title.contentEditable = true;
+  title.spellcheck = false;
+  title.setAttribute('data-placeholder', 'Section title');
+  title.textContent = sec.title;
+  title.addEventListener('blur', (function(i) { return function() {
+    schedules[activeDur].sections[i].title = this.textContent.trim() || sec.title;
+    save();
+  }; })(si));
+  title.addEventListener('keydown', enterBlur);
+
+  headLeft.appendChild(tag);
+  headLeft.appendChild(title);
+
+  // Duration
+  var headRight = el('div', 'section-head-right');
+  var durNum = el('span', 'dur-num');
+  durNum.contentEditable = true;
+  durNum.spellcheck = false;
+  durNum.textContent = sec.duration;
+  durNum.addEventListener('blur', (function(i) { return function() {
+    var v = parseInt(this.textContent);
+    schedules[activeDur].sections[i].duration = isNaN(v) || v < 1 ? sec.duration : v;
+    this.textContent = schedules[activeDur].sections[i].duration;
+    updateProgress();
+    save();
+  }; })(si));
+  durNum.addEventListener('keydown', enterBlur);
+
+  var durUnit = el('span', 'dur-unit');
+  durUnit.textContent = 'min';
+
+  headRight.appendChild(durNum);
+  headRight.appendChild(durUnit);
+
+  head.appendChild(headLeft);
+  head.appendChild(headRight);
+  block.appendChild(head);
+
+  // Items
+  var list = el('ul', 'items');
+  for (var ii = 0; ii < sec.items.length; ii++) {
+    list.appendChild(buildItem(si, ii));
+  }
+  block.appendChild(list);
+
+  // Section controls
+  var ctrl = el('div', 'section-controls');
+
+  var addItemBtn = el('button', 'section-ctrl-btn');
+  addItemBtn.textContent = '+ Add item';
+  addItemBtn.addEventListener('click', (function(i) { return function() {
+    schedules[activeDur].sections[i].items.push('New item');
+    save();
+    render();
+    // focus last item
+    var items = document.querySelectorAll('.item-text');
+    if (items.length) items[items.length - 1].focus();
+    selectAll(items[items.length - 1]);
+  }; })(si));
+
+  var removeSecBtn = el('button', 'section-ctrl-btn remove-section');
+  removeSecBtn.textContent = 'Remove section';
+  removeSecBtn.addEventListener('click', (function(i) { return function() {
+    if (!confirm('Remove this section?')) return;
+    schedules[activeDur].sections.splice(i, 1);
+    // clear checked for this schedule
+    var newChecked = {};
+    for (var k in checked) {
+      if (k.indexOf(activeDur + '-') !== 0) newChecked[k] = checked[k];
+    }
+    checked = newChecked;
+    save();
+    render();
+  }; })(si));
+
+  ctrl.appendChild(addItemBtn);
+  ctrl.appendChild(removeSecBtn);
+  block.appendChild(ctrl);
+
+  return block;
+}
+
+function buildItem(si, ii) {
+  var text = schedules[activeDur].sections[si].items[ii];
+  var done = isChecked(si, ii);
+
+  var row = el('li', 'item-row');
+
+  // Checkbox
+  var cb = el('button', 'checkbox' + (done ? ' checked' : ''));
+  cb.setAttribute('aria-label', done ? 'Mark incomplete' : 'Mark complete');
+  cb.addEventListener('click', (function(i, j) { return function() {
+    checked[ckey(i, j)] = !checked[ckey(i, j)];
+    save();
+    render();
+  }; })(si, ii));
+
+  // Text
+  var itemText = el('span', 'item-text' + (done ? ' checked' : ''));
+  itemText.contentEditable = true;
+  itemText.spellcheck = false;
+  itemText.setAttribute('data-placeholder', 'Item');
+  itemText.textContent = text;
+  itemText.addEventListener('blur', (function(i, j, orig) { return function() {
+    var v = this.textContent.trim();
+    schedules[activeDur].sections[i].items[j] = v || orig;
+    if (!v) this.textContent = orig;
+    save();
+  }; })(si, ii, text));
+  itemText.addEventListener('keydown', enterBlur);
+
+  // Remove
+  var rm = el('button', 'rm-btn');
+  rm.textContent = '×';
+  rm.setAttribute('aria-label', 'Remove item');
+  rm.addEventListener('click', (function(i, j) { return function() {
+    schedules[activeDur].sections[i].items.splice(j, 1);
+    delete checked[ckey(i, j)];
+    save();
+    render();
+  }; })(si, ii));
+
+  row.appendChild(cb);
+  row.appendChild(itemText);
+  row.appendChild(rm);
+  return row;
+}
+
+/* ══════════════════════════════════════
+   PDF / PRINT
+══════════════════════════════════════ */
+function buildPrint() {
+  var container = document.getElementById('print-content');
+  if (!container) return;
+  container.innerHTML = '';
+
+  var durations = [90, 60, 30, 15];
+
+  for (var d = 0; d < durations.length; d++) {
+    var dur = durations[d];
+    var sched = schedules[dur];
+    if (!sched) continue;
+
+    var page = el('div', 'print-page');
+
+    // Header
+    var header = el('div', 'print-header');
+    var h2 = el('h2');
+    h2.textContent = 'Practice Schedule';
+    var sub = el('div', 'print-subtitle');
+    sub.textContent = subtitle;
+    var durLabel = el('span', 'print-dur-label');
+    durLabel.textContent = dur + ' min session';
+    header.appendChild(h2);
+    header.appendChild(sub);
+    header.appendChild(durLabel);
+    page.appendChild(header);
+
+    // Sections
+    var secs = sched.sections;
+    for (var si = 0; si < secs.length; si++) {
+      var sec = secs[si];
+      var secEl = el('div', 'print-section');
+
+      var secHead = el('div', 'print-section-head');
+      var secLeft = el('div');
+      var pTag = el('div', 'print-tag');
+      pTag.textContent = sec.tag;
+      var pTitle = el('div', 'print-title');
+      pTitle.textContent = sec.title;
+      secLeft.appendChild(pTag);
+      secLeft.appendChild(pTitle);
+
+      var secRight = el('div');
+      var pDur = el('span', 'print-dur');
+      pDur.textContent = sec.duration;
+      var pUnit = el('span', 'print-dur-u');
+      pUnit.textContent = ' min';
+      secRight.appendChild(pDur);
+      secRight.appendChild(pUnit);
+
+      secHead.appendChild(secLeft);
+      secHead.appendChild(secRight);
+      secEl.appendChild(secHead);
+
+      var pItems = el('ul', 'print-items');
+      for (var ii = 0; ii < sec.items.length; ii++) {
+        var pItem = el('li', 'print-item');
+        var pBox = el('span', 'print-box');
+        var pText = document.createTextNode(' ' + sec.items[ii]);
+        pItem.appendChild(pBox);
+        pItem.appendChild(pText);
+        pItems.appendChild(pItem);
+      }
+      secEl.appendChild(pItems);
+      page.appendChild(secEl);
+    }
+
+    container.appendChild(page);
+  }
+}
+
+/* ══════════════════════════════════════
+   DOM HELPERS
+══════════════════════════════════════ */
+function el(tag, className) {
+  var e = document.createElement(tag);
+  if (className) e.className = className;
+  return e;
+}
+
+function enterBlur(e) {
+  if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); }
+}
+
+function selectAll(el) {
+  if (!el) return;
+  try {
+    var range = document.createRange();
+    range.selectNodeContents(el);
+    var sel = window.getSelection();
+    sel.removeAllRanges();
+    sel.addRange(range);
+  } catch(e) {}
+}
+
+/* ══════════════════════════════════════
+   INIT
+══════════════════════════════════════ */
+function init() {
+  load();
+
+  // Subtitle
+  var subEl = document.getElementById('page-subtitle');
+  if (subEl) {
+    subEl.textContent = subtitle;
+    subEl.addEventListener('input', function() {
+      subtitle = this.textContent.trim();
+      save();
+    });
+  }
+
+  // Duration tabs
+  var tabs = document.querySelectorAll('.dur-tab');
+  for (var i = 0; i < tabs.length; i++) {
+    tabs[i].addEventListener('click', (function(btn) { return function() {
+      activeDur = parseInt(btn.getAttribute('data-dur'));
+      syncTabs();
+      render();
+      save();
+    }; })(tabs[i]));
+  }
+
+  // Add section
+  var addSecBtn = document.getElementById('add-section-btn');
+  if (addSecBtn) {
+    addSecBtn.addEventListener('click', function() {
+      schedules[activeDur].sections.push({
+        title: 'New section',
+        tag: 'Category',
+        duration: 5,
+        items: ['New item']
+      });
+      save();
+      render();
+      // focus new section title
+      var titles = document.querySelectorAll('.section-title');
+      var last = titles[titles.length - 1];
+      if (last) { last.focus(); selectAll(last); }
+    });
+  }
+
+  // PDF / Print
+  var pdfBtn = document.getElementById('pdf-btn');
+  if (pdfBtn) {
+    pdfBtn.addEventListener('click', function() {
+      buildPrint();
+      window.print();
+    });
+  }
+
+  // Reset
+  var resetBtn = document.getElementById('reset-btn');
+  if (resetBtn) {
+    resetBtn.addEventListener('click', function() {
+      if (!confirm('Reset everything to defaults? This cannot be undone.')) return;
+      schedules = deepClone(DEFAULTS.schedules);
+      checked = {};
+      subtitle = DEFAULTS.subtitle;
+      activeDur = 90;
+      save();
+      syncTabs();
+      var subEl2 = document.getElementById('page-subtitle');
+      if (subEl2) subEl2.textContent = subtitle;
+      render();
+      showToast('Reset to defaults');
+    });
+  }
+
+  syncTabs();
+  render();
+}
+
+// Wait for DOM
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', init);
+} else {
+  init();
+}
+
+})();
+</script>
+</body>
+</html>
